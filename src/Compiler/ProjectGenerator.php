@@ -80,6 +80,7 @@ class ProjectGenerator
         'vendor/workerman/workerman/src/Connection/TcpConnection.php' => '.typephp/build/workerman-tcp-connection.php',
         'vendor/workerman/workerman/src/Connection/AsyncTcpConnection.php' => '.typephp/build/workerman-async-tcp-connection.php',
         'vendor/workerman/workerman/src/Events/Select.php' => '.typephp/build/workerman-select.php',
+        'vendor/workerman/workerman/src/Protocols/Websocket.php' => '.typephp/build/workerman-websocket.php',
         'vendor/workerman/webman-framework/src/File.php' => '.typephp/build/webman-file.php',
     ];
 
@@ -137,6 +138,7 @@ class ProjectGenerator
         'vendor/workerman/coroutine/src/Barrier/BarrierInterface.php' => '.typephp/build/coroutine-barrier-interface.php',
         'vendor/workerman/coroutine/src/Barrier/Fiber.php' => '.typephp/build/coroutine-barrier-fiber.php',
         'vendor/workerman/coroutine/src/Channel/Fiber.php' => '.typephp/build/coroutine-channel-fiber.php',
+        'vendor/workerman/coroutine/src/Coroutine/CoroutineInterface.php' => '.typephp/build/coroutine-coroutine-interface.php',
     ];
 
     /**
@@ -231,6 +233,12 @@ class ProjectGenerator
             '            $timedOut = false;' . "\r\n"
             . '            $timerId = null;' . "\r\n"
             => '            $timerId = null;' . "\r\n",
+        ],
+        // CoroutineInterface 剥离未安装 ext-swow 时的 SwowCoroutine 联合返回类型声明与引用
+        'vendor/workerman/coroutine/src/Coroutine/CoroutineInterface.php' => [
+            'use Swow\Coroutine as SwowCoroutine;' => '',
+            'public static function getCurrent(): CoroutineInterface|Fiber|SwowCoroutine|static;'
+            => 'public static function getCurrent(): CoroutineInterface|Fiber|static;',
         ],
     ];
 
@@ -401,6 +409,13 @@ class ProjectGenerator
         'vendor/workerman/workerman/src/Events/Select.php' => [
             'pcntl_signal($signal, fn () => $this->safeCall($this->signalEvents[$signal], [$signal]));' => 'pcntl_signal($signal, fn (...$__sig) => $this->safeCall($this->signalEvents[$signal], [$signal]));',
         ],
+        'vendor/workerman/workerman/src/Protocols/Websocket.php' => [
+            'foreach ($connection->headers as $header) {' => 'foreach ($connection->headers as $customHeader) {',
+            'if (strpbrk($header, "\r\n") !== false) {' => 'if (strpbrk($customHeader, "\r\n") !== false) {',
+            "if (stripos(\$header, 'Sec-WebSocket-Extensions:') === 0 && stripos(\$header, 'permessage-deflate') !== false) {"
+            => "if (stripos(\$customHeader, 'Sec-WebSocket-Extensions:') === 0 && stripos(\$customHeader, 'permessage-deflate') !== false) {",
+            '$handshakeMessage .= "$header\r\n";' => '$handshakeMessage .= "$customHeader\r\n";',
+        ],
         'vendor/workerman/webman-framework/src/File.php' => [
             'set_error_handler(function ($type, $msg) use (&$error) {' => 'set_error_handler(function ($type, $msg, ...$__err) use (&$error) {',
         ],
@@ -562,12 +577,48 @@ class ProjectGenerator
             if (!is_dir($directory) && !mkdir($directory, 0777, true) && !is_dir($directory)) {
                 throw new \RuntimeException('Unable to create the TypePHP build directory: ' . $directory);
             }
-            if (file_put_contents($targetFile, $this->stripStrayBootstrapCalls($content)) === false) {
+            $patchedContent = $this->stripStrayBootstrapCalls($content);
+            if ($sourceRel === 'vendor/workerman/workerman/src/Protocols/Http/Session.php') {
+                $patchedContent = $this->patchSessionCookieParams($patchedContent);
+            }
+            if (file_put_contents($targetFile, $patchedContent) === false) {
                 throw new \RuntimeException('Unable to write the AOT stray-bootstrap source: ' . $targetFile);
             }
             $generated[] = $targetRel;
         }
         return $generated;
+    }
+
+    /**
+     * 为 Session.php 的 session_get_cookie_params() 增加 function_exists 守卫与默认回退，
+     * 兼容未编译 ext-session 的全静态 Alpine musl 运行时。
+     */
+    protected function patchSessionCookieParams(string $content): string
+    {
+        $searchLf = "        \$sessionCookieParams = session_get_cookie_params();\n"
+            . "        static::\$cookieLifetime = \$sessionCookieParams['lifetime'];\n"
+            . "        static::\$cookiePath = \$sessionCookieParams['path'];\n"
+            . "        static::\$domain = \$sessionCookieParams['domain'];\n"
+            . "        static::\$secure = \$sessionCookieParams['secure'];\n"
+            . "        static::\$httpOnly = \$sessionCookieParams['httponly'];";
+
+        $replaceLf = "        \$sessionCookieParams = function_exists('session_get_cookie_params') ? session_get_cookie_params() : [\n"
+            . "            'lifetime' => 0,\n"
+            . "            'path' => '/',\n"
+            . "            'domain' => '',\n"
+            . "            'secure' => false,\n"
+            . "            'httponly' => false,\n"
+            . "        ];\n"
+            . "        static::\$cookieLifetime = \$sessionCookieParams['lifetime'] ?? 0;\n"
+            . "        static::\$cookiePath = \$sessionCookieParams['path'] ?? '/';\n"
+            . "        static::\$domain = \$sessionCookieParams['domain'] ?? '';\n"
+            . "        static::\$secure = !empty(\$sessionCookieParams['secure']);\n"
+            . "        static::\$httpOnly = !empty(\$sessionCookieParams['httponly']);";
+
+        $searchCrlf = str_replace("\n", "\r\n", $searchLf);
+        $replaceCrlf = str_replace("\n", "\r\n", $replaceLf);
+
+        return str_replace([$searchCrlf, $searchLf], [$replaceCrlf, $replaceLf], $content);
     }
 
     /**
@@ -1201,6 +1252,7 @@ class ProjectGenerator
             'vendor/workerman/workerman/src/Connection/TcpConnection.php',
             'vendor/workerman/workerman/src/Connection/AsyncTcpConnection.php',
             'vendor/workerman/workerman/src/Events/Select.php',
+            'vendor/workerman/workerman/src/Protocols/Websocket.php',
             'vendor/workerman/webman-framework/src/File.php',
             'vendor/workerman/webman-framework/src/Config.php',
             'vendor/workerman/webman-framework/src/Route.php',
@@ -1215,6 +1267,7 @@ class ProjectGenerator
             'vendor/workerman/coroutine/src/Context/Swoole.php',
             'vendor/workerman/coroutine/src/Coroutine/Swow.php',
             'vendor/workerman/coroutine/src/Coroutine/Swoole.php',
+            'vendor/workerman/coroutine/src/Coroutine/CoroutineInterface.php',
             'vendor/workerman/coroutine/src/WaitGroup/Swow.php',
             'vendor/workerman/coroutine/src/WaitGroup/Swoole.php',
             'vendor/workerman/coroutine/src/Parallel.php',

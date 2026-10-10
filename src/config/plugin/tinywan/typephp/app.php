@@ -12,8 +12,8 @@ return [
     // Docker 编译环境配置
     'docker' => [
         'enabled' => true,
-        'image' => 'tinywan/typephp-webman-builder:v0.2.1',
-        'static_image' => 'tinywan/typephp-webman-builder-static:v0.2.1',
+        'image' => 'tinywan/typephp-webman-builder:v0.9.4',
+        'static_image' => 'tinywan/typephp-webman-builder-static:v0.9.4',
     ],
     // 默认输出配置
     'build' => [
@@ -23,8 +23,8 @@ return [
     ],
     // 编译排除项（动态文件与运行时资源；带 if 守卫的 helpers.php/functions.php 由
     // 打包命令自动平铺、coroutine 的 Context/WaitGroup/Barrier 由打包命令自动做
-    // 静态属性可空化补丁、Worker/TcpConnection/AsyncTcpConnection/Select/File 由
-    // 打包命令自动做可变参数闭包补丁，均在 .typephp/build/ 下生成 AOT 专用版本后参与编译）
+    // 静态属性可空化补丁、Worker/TcpConnection/AsyncTcpConnection/Select/File/Websocket 由
+    // 打包命令自动做可变参数闭包与类型冲突补丁，均在 .typephp/build/ 下生成 AOT 专用版本后参与编译）
     'ignore' => [
         'config',
         'public',
@@ -53,6 +53,7 @@ return [
         'vendor/workerman/workerman/src/Connection/TcpConnection.php',
         'vendor/workerman/workerman/src/Connection/AsyncTcpConnection.php',
         'vendor/workerman/workerman/src/Events/Select.php',
+        'vendor/workerman/workerman/src/Protocols/Websocket.php',
         'vendor/workerman/webman-framework/src/File.php',
         'vendor/workerman/coroutine/tests',
         'vendor/workerman/coroutine/stubs',
@@ -65,6 +66,7 @@ return [
         'vendor/workerman/coroutine/src/Context/Swoole.php',
         'vendor/workerman/coroutine/src/Coroutine/Swow.php',
         'vendor/workerman/coroutine/src/Coroutine/Swoole.php',
+        'vendor/workerman/coroutine/src/Coroutine/CoroutineInterface.php',
         'vendor/workerman/coroutine/src/WaitGroup/Swow.php',
         'vendor/workerman/coroutine/src/WaitGroup/Swoole.php',
         'vendor/workerman/coroutine/src/Parallel.php',

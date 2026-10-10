@@ -535,6 +535,24 @@ it('patches under-declared handler closures into variadic AOT sources', function
         . "        set_error_handler(function (\$type, \$msg) use (&\$error) {\n"
         . "            \$error = \$msg;\n        });\n        restore_error_handler();\n        return \$this;\n    }\n}\n",
     );
+    mkdir($workermanSrc . '/Protocols', 0777, true);
+    file_put_contents(
+        $workermanSrc . '/Protocols/Websocket.php',
+        "<?php\nnamespace Workerman\\Protocols;\nclass Websocket\n{\n"
+        . "    public static function dealHandshake(\$connection, \$buffer)\n    {\n"
+        . "        if (\$connection->headers) {\n"
+        . "            foreach (\$connection->headers as \$header) {\n"
+        . "                if (strpbrk(\$header, \"\\r\\n\") !== false) {\n"
+        . "                    continue;\n"
+        . "                }\n"
+        . "                if (stripos(\$header, 'Sec-WebSocket-Extensions:') === 0 && stripos(\$header, 'permessage-deflate') !== false) {\n"
+        . "                    \$connection->context->websocketPermessageDeflate = true;\n"
+        . "                }\n"
+        . "                \$handshakeMessage .= \"\$header\\r\\n\";\n"
+        . "            }\n"
+        . "        }\n"
+        . "    }\n}\n",
+    );
 
     try {
         $generator = new ProjectGenerator($directory);
@@ -545,6 +563,7 @@ it('patches under-declared handler closures into variadic AOT sources', function
             '.typephp/build/workerman-tcp-connection.php',
             '.typephp/build/workerman-async-tcp-connection.php',
             '.typephp/build/workerman-select.php',
+            '.typephp/build/workerman-websocket.php',
             '.typephp/build/webman-file.php',
         ]);
 
@@ -582,6 +601,13 @@ it('patches under-declared handler closures into variadic AOT sources', function
         $asyncPatched = (string) file_get_contents($directory . '/.typephp/build/workerman-async-tcp-connection.php');
         expect($asyncPatched)->toContain('set_error_handler(fn(...$__err) => false);');
 
+        $websocketPatched = (string) file_get_contents($directory . '/.typephp/build/workerman-websocket.php');
+        expect($websocketPatched)
+            ->toContain('foreach ($connection->headers as $customHeader) {')
+            ->toContain('strpbrk($customHeader, "\r\n")')
+            ->toContain('$handshakeMessage .= "$customHeader\r\n";');
+        expect(str_contains($websocketPatched, 'foreach ($connection->headers as $header) {'))->toBeFalse();
+
         $filePatched = (string) file_get_contents($directory . '/.typephp/build/webman-file.php');
         expect($filePatched)->toContain('set_error_handler(function ($type, $msg, ...$__err) use (&$error) {');
 
@@ -589,8 +615,10 @@ it('patches under-declared handler closures into variadic AOT sources', function
         $yml = (string) file_get_contents($generator->generateProjectYml([]));
         expect($yml)
             ->toContain('  - .typephp/build/workerman-worker.php' . "\n")
+            ->toContain('  - .typephp/build/workerman-websocket.php' . "\n")
             ->toContain('  - .typephp/build/workerman-select.php' . "\n")
             ->toContain("\n  - vendor/workerman/workerman/src/Worker.php\n")
+            ->toContain("\n  - vendor/workerman/workerman/src/Protocols/Websocket.php\n")
             ->toContain("\n  - vendor/workerman/workerman/src/Events/Select.php\n")
             ->toContain("\n  - vendor/workerman/webman-framework/src/File.php\n");
     } finally {
@@ -612,7 +640,14 @@ it('strips stray top-level bootstrap calls into AOT sources', function (): void 
     file_put_contents(
         $httpDirectory . '/Session.php',
         "<?php\nnamespace Workerman\\Protocols\\Http;\nclass Session\n{\n"
-        . "    public static function init(): void\n    {\n    }\n}\n\n// Init session handler\nSession::init();\n",
+        . "    public static function init(): void\n    {\n"
+        . "        \$sessionCookieParams = session_get_cookie_params();\n"
+        . "        static::\$cookieLifetime = \$sessionCookieParams['lifetime'];\n"
+        . "        static::\$cookiePath = \$sessionCookieParams['path'];\n"
+        . "        static::\$domain = \$sessionCookieParams['domain'];\n"
+        . "        static::\$secure = \$sessionCookieParams['secure'];\n"
+        . "        static::\$httpOnly = \$sessionCookieParams['httponly'];\n"
+        . "    }\n}\n\n// Init session handler\nSession::init();\n",
     );
     file_put_contents(
         $httpDirectory . '/Session/FileSessionHandler.php',
@@ -659,7 +694,10 @@ it('strips stray top-level bootstrap calls into AOT sources', function (): void 
         }
         $session = (string) file_get_contents($directory . '/.typephp/build/http-session.php');
         expect(str_contains($session, '// Init session handler'))->toBeFalse();
-        expect($session)->toContain("class Session\n{\n    public static function init(): void");
+        expect($session)
+            ->toContain("class Session\n{\n    public static function init(): void")
+            ->toContain("function_exists('session_get_cookie_params') ? session_get_cookie_params() : [")
+            ->toContain("static::\$cookieLifetime = \$sessionCookieParams['lifetime'] ?? 0;");
 
         expect($generator->generateNullableStaticSources())->toBe(['.typephp/build/coroutine-context.php']);
 
@@ -891,6 +929,21 @@ it('rewrites typed-reference captures into AOT sources', function (): void {
             '',
         ]),
     );
+    mkdir($coroutineDirectory . '/Coroutine', 0777, true);
+    file_put_contents(
+        $coroutineDirectory . '/Coroutine/CoroutineInterface.php',
+        implode("\r\n", [
+            '<?php',
+            'namespace Workerman\Coroutine\Coroutine;',
+            'use Fiber;',
+            'use Swow\Coroutine as SwowCoroutine;',
+            'interface CoroutineInterface',
+            '{',
+            '    public static function getCurrent(): CoroutineInterface|Fiber|SwowCoroutine|static;',
+            '}',
+            '',
+        ]),
+    );
 
     try {
         $generator = new ProjectGenerator($directory);
@@ -898,6 +951,7 @@ it('rewrites typed-reference captures into AOT sources', function (): void {
             '.typephp/build/webman-route.php',
             '.typephp/build/coroutine-barrier-fiber.php',
             '.typephp/build/coroutine-channel-fiber.php',
+            '.typephp/build/coroutine-coroutine-interface.php',
         ]);
 
         // array 参数改为按值捕获 + 捕获未初始化的引用槽
@@ -915,14 +969,22 @@ it('rewrites typed-reference captures into AOT sources', function (): void {
         expect(str_contains($channel, '$timedOut = false;'))->toBeFalse();
         expect($channel)->toContain('            $timerId = null;');
 
+        // CoroutineInterface 剥离未安装 ext-swow 时的 SwowCoroutine 联合返回类型声明与引用
+        $coroutineInterface = (string) file_get_contents($directory . '/.typephp/build/coroutine-coroutine-interface.php');
+        expect($coroutineInterface)
+            ->toContain('public static function getCurrent(): CoroutineInterface|Fiber|static;')
+            ->not->toContain('SwowCoroutine');
+
         $yml = (string) file_get_contents($generator->generateProjectYml([]));
         expect($yml)
             ->toContain('  - .typephp/build/webman-route.php' . "\n")
             ->toContain('  - .typephp/build/coroutine-barrier-fiber.php' . "\n")
             ->toContain('  - .typephp/build/coroutine-channel-fiber.php' . "\n")
+            ->toContain('  - .typephp/build/coroutine-coroutine-interface.php' . "\n")
             ->toContain("\n  - vendor/workerman/webman-framework/src/Route/Route.php\n")
             ->toContain("\n  - vendor/workerman/coroutine/src/Barrier/Fiber.php\n")
-            ->toContain("\n  - vendor/workerman/coroutine/src/Channel/Fiber.php\n");
+            ->toContain("\n  - vendor/workerman/coroutine/src/Channel/Fiber.php\n")
+            ->toContain("\n  - vendor/workerman/coroutine/src/Coroutine/CoroutineInterface.php\n");
     } finally {
         removeTypephpTestDirectory($directory);
     }

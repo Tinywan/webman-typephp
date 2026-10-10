@@ -56,7 +56,7 @@ php webman typephp:package --refresh-main
 php webman typephp:package --static
 ```
 
-默认 builder 为 `tinywan/typephp-webman-builder:v0.2.1`（动态便携包）；全静态模式使用 `tinywan/typephp-webman-builder-static:v0.2.1`。编译在 Docker 中完成，宿主机不需要 C++、Clang 或 TypePHP 编译器。
+默认 builder 为 `tinywan/typephp-webman-builder:v0.9.4`（动态便携包）；全静态模式使用 `tinywan/typephp-webman-builder-static:v0.9.4`。编译在 Docker 中完成，宿主机不需要 C++、Clang 或 TypePHP 编译器。
 
 ### 4. 启动产物
 
@@ -173,8 +173,8 @@ return [
     'enable' => true,
     'docker' => [
         'enabled' => true,
-        'image' => 'tinywan/typephp-webman-builder:v0.2.1',
-        'static_image' => 'tinywan/typephp-webman-builder-static:v0.2.1',
+        'image' => 'tinywan/typephp-webman-builder:v0.9.4',
+        'static_image' => 'tinywan/typephp-webman-builder-static:v0.9.4',
     ],
     'build' => [
         'output_name' => 'webman-server',
@@ -184,7 +184,7 @@ return [
 ];
 ```
 
-`--image` 的优先级最高；未指定时使用上述 `docker.image`，配置缺失时才回退至 `tinywan/typephp-webman-builder:v0.2.1`。
+`--image` 的优先级最高；未指定时使用上述 `docker.image`，配置缺失时才回退至 `tinywan/typephp-webman-builder:v0.9.4`。
 
 ## 🎯 可信 MVP 边界
 
