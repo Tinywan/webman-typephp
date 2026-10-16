@@ -11,6 +11,31 @@ function main(): void
     ini_set('display_errors', 'on');
     error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
 
+    // 注册运行时动态类加载器（适配 support\view 模板引擎、未静态编译的动态类）
+    spl_autoload_register(static function (string $class, ...$__extra): void {
+        $prefixMap = [
+            'support\\view\\' => [BASE_PATH . '/support/view/'],
+            'Support\\View\\' => [BASE_PATH . '/support/view/'],
+            'support\\'      => [BASE_PATH . '/support/', BASE_PATH . '/app/support/'],
+            'Support\\'      => [BASE_PATH . '/support/', BASE_PATH . '/app/support/'],
+            'app\\'          => [BASE_PATH . '/app/'],
+            'App\\'          => [BASE_PATH . '/app/'],
+        ];
+
+        foreach ($prefixMap as $prefix => $dirs) {
+            if (str_starts_with($class, $prefix)) {
+                $relative = str_replace('\\', DIRECTORY_SEPARATOR, substr($class, strlen($prefix)));
+                foreach ($dirs as $dir) {
+                    $file = $dir . $relative . '.php';
+                    if (is_file($file)) {
+                        require_once $file;
+                        return;
+                    }
+                }
+            }
+        }
+    });
+
     // 0. 初始化 Workerman 协议与协程组件
     if (class_exists(\Workerman\Protocols\Http\Session::class)) {
         \Workerman\Protocols\Http\Session::init();
@@ -39,7 +64,7 @@ function main(): void
 
     $errorReporting = config('app.error_reporting');
     if (isset($errorReporting)) {
-        error_reporting($errorReporting);
+        error_reporting($errorReporting & ~E_DEPRECATED & ~E_USER_DEPRECATED);
     }
 
     // 2. 确保 runtime 目录

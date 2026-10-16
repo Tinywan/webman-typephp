@@ -189,11 +189,11 @@ else
     trap cleanup_stage_on_failure EXIT
     install -m 0755 "$compiled_bin" "$stage_dir/webman-server.bin"
 
-    # 1. 自动扫描并打包 PHP 扩展模块 (.so) 到 dist/ext
+    # 1. 自动扫描并打包全部 PHP 扩展模块 (.so) 到 dist/ext
     mkdir -p "$stage_dir/ext"
     php_ext_dir="$(php-config --extension-dir 2>/dev/null || echo '/usr/lib/php/20240924')"
     if [[ -d "$php_ext_dir" ]]; then
-        echo "[INFO] Copying PHP extensions from $php_ext_dir to dist/ext/ ..."
+        echo "[INFO] Packaging PHP extensions from $php_ext_dir to dist/ext/ ..."
         cp -f "$php_ext_dir"/*.so "$stage_dir/ext/" 2>/dev/null || true
     fi
 
@@ -246,13 +246,21 @@ else
 output_buffering=0
 implicit_flush=1
 memory_limit=4G
-opcache.enable_cli=0
+opcache.enable_cli=1
+zend_extension=opcache.so
 extension_dir="./ext"
 
+date.timezone=Asia/Shanghai
+error_reporting=E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED
+display_errors=stderr
+display_startup_errors=Off
+
 ; 核心进程管理与网络扩展
+extension=ctype.so
+extension=tokenizer.so
+extension=phar.so
+extension=iconv.so
 extension=posix.so
-extension=pcntl.so
-extension=openssl.so
 extension=mbstring.so
 extension=mysqlnd.so
 extension=pdo.so
@@ -268,12 +276,12 @@ extension=sockets.so
 extension=event.so
 EOF
 
-    # 若 ext/ 目录下没有对应扩展 .so，则注释该行以防产生 Warning
+    # 若 ext/ 目录下没有对应扩展 .so，则注释该行以防产生找不到模块 Warning
     while IFS= read -r line || [[ -n "$line" ]]; do
         if echo "$line" | grep -q "^extension="; then
-            ext_file=$(echo "$line" | cut -d'=' -f2)
+            ext_file=$(echo "$line" | cut -d'=' -f2 | tr -d '[:space:]')
             if [[ ! -f "$stage_dir/ext/$ext_file" ]]; then
-                sed -i "s/^extension=$ext_file$/; extension=$ext_file/" "$stage_dir/php.ini"
+                sed -i "s/^extension=$ext_file$/; extension=$ext_file ; (not found)/" "$stage_dir/php.ini"
             fi
         fi
     done < "$stage_dir/php.ini"
@@ -287,6 +295,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR"
 
 export PHPRC="$SCRIPT_DIR"
+export PHP_INI_SCAN_DIR=""
 export LD_LIBRARY_PATH="$SCRIPT_DIR:$SCRIPT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 exec "$SCRIPT_DIR/webman-server.bin" "$@"
 SCRIPT
@@ -299,6 +308,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 export PHPRC="$SCRIPT_DIR"
+export PHP_INI_SCAN_DIR=""
 export LD_LIBRARY_PATH="$SCRIPT_DIR:$SCRIPT_DIR/lib:$LD_LIBRARY_PATH"
 
 if [ ! -f "$SCRIPT_DIR/webman-server" ]; then
@@ -318,6 +328,15 @@ done
 mkdir -p "$stage_dir/runtime/logs" "$stage_dir/runtime/views"
 if [[ -d app/view ]]; then mkdir -p "$stage_dir/app"; cp -a app/view "$stage_dir/app/"; fi
 if [[ -f app/functions.php ]]; then copy_file app/functions.php "$stage_dir/app/functions.php"; fi
+if [[ -d vendor/workerman/webman-framework/src/support/view ]]; then
+    mkdir -p "$stage_dir/support/view"
+    cp -a vendor/workerman/webman-framework/src/support/view/* "$stage_dir/support/view/" 2>/dev/null || true
+fi
+if [[ -d support ]]; then
+    mkdir -p "$stage_dir/support"
+    cp -a support/* "$stage_dir/support/" 2>/dev/null || true
+    rm -f "$stage_dir/support/bootstrap.php" 2>/dev/null || true
+fi
 [[ -f "$build_dir/build-manifest.json" ]] && copy_file "$build_dir/build-manifest.json" "$stage_dir/build-manifest.json"
 
 readonly final_dir="$real_workspace/$output_dir"

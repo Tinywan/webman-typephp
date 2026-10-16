@@ -1221,7 +1221,7 @@ class ProjectGenerator
             'app/functions.php',
             'app/process/Monitor.php',
             'support',
-            'vendor/workerman/webman-framework/src/support/view',
+            'vendor/workerman/webman-framework/src/support/view/Raw.php',
             'vendor/workerman/webman-framework/src/support/helpers.php',
             'vendor/workerman/webman-framework/src/support/bootstrap.php',
             'vendor/workerman/webman-framework/src/start.php',
