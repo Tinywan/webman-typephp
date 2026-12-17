@@ -12,8 +12,8 @@ return [
     // Docker 编译环境配置
     'docker' => [
         'enabled' => true,
-        'image' => 'tinywan/typephp-webman-builder:v0.9.4',
-        'static_image' => 'tinywan/typephp-webman-builder-static:v0.9.4',
+        'image' => 'tinywan/typephp-webman-builder:v0.10.1',
+        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.1',
     ],
     // 默认输出配置
     'build' => [

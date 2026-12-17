@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Exact Docker image tag (vMAJOR.MINOR.PATCH, for example v0.0.10)'
+        description: 'Exact Docker image tag (vMAJOR.MINOR.PATCH, for example v0.10.1)'
         required: true
         type: string
       push:

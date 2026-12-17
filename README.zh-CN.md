@@ -56,7 +56,7 @@ php webman typephp:package --refresh-main
 php webman typephp:package --static
 ```
 
-默认 builder 为 `tinywan/typephp-webman-builder:v0.9.4`（动态便携包）；全静态模式使用 `tinywan/typephp-webman-builder-static:v0.9.4`。编译在 Docker 中完成，宿主机不需要 C++、Clang 或 TypePHP 编译器。
+默认 builder 为 `tinywan/typephp-webman-builder:v0.10.1`（动态便携包）；全静态模式使用 `tinywan/typephp-webman-builder-static:v0.10.1`。编译在 Docker 中完成，宿主机不需要 C++、Clang 或 TypePHP 编译器。
 
 ### 4. 启动产物
 
@@ -173,8 +173,8 @@ return [
     'enable' => true,
     'docker' => [
         'enabled' => true,
-        'image' => 'tinywan/typephp-webman-builder:v0.9.4',
-        'static_image' => 'tinywan/typephp-webman-builder-static:v0.9.4',
+        'image' => 'tinywan/typephp-webman-builder:v0.10.1',
+        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.1',
     ],
     'build' => [
         'output_name' => 'webman-server',
@@ -184,7 +184,7 @@ return [
 ];
 ```
 
-`--image` 的优先级最高；未指定时使用上述 `docker.image`，配置缺失时才回退至 `tinywan/typephp-webman-builder:v0.9.4`。
+`--image` 的优先级最高；未指定时使用上述 `docker.image`，配置缺失时才回退至 `tinywan/typephp-webman-builder:v0.10.1`。
 
 ## 🎯 可信 MVP 边界
 
@@ -201,10 +201,10 @@ return [
 
 ## 🐳 维护者：发布 Docker builder
 
-普通使用者无需执行本节。推送符合 `vMAJOR.MINOR.PATCH` 格式的 Git tag（例如 `v0.0.10`）后，GitHub Actions 会自动构建并推送同名的 Linux amd64 镜像：
+普通使用者无需执行本节。推送符合 `vMAJOR.MINOR.PATCH` 格式的 Git tag（例如 `v0.10.1`）后，GitHub Actions 会自动构建并推送同名的 Linux amd64 镜像：
 
 ```text
-Git tag v0.0.10  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.0.10
+Git tag v0.10.1  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.1
 ```
 
 仓库需要配置 `DOCKER_USERNAME` 和 `DOCKER_PASSWORD`，其中密码必须是 Docker Hub Access Token。工作流只发布与 Git tag 完全一致的版本标签，不发布 `latest`、`alpine` 或其他浮动标签。
