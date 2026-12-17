@@ -56,7 +56,7 @@ php webman typephp:package --refresh-main
 php webman typephp:package --static
 ```
 
-The default builder image is `tinywan/typephp-webman-builder:v0.10.1` (portable dynamic directory); static mode uses `tinywan/typephp-webman-builder-static:v0.10.1`. Compilation runs entirely within Docker containers.
+The default builder image is `tinywan/typephp-webman-builder:v0.10.2` (portable dynamic directory); static mode uses `tinywan/typephp-webman-builder-static:v0.10.2`. Compilation runs entirely within Docker containers.
 
 ### 4. Run Artifacts
 
@@ -173,8 +173,8 @@ return [
     'enable' => true,
     'docker' => [
         'enabled' => true,
-        'image' => 'tinywan/typephp-webman-builder:v0.10.1',
-        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.1',
+        'image' => 'tinywan/typephp-webman-builder:v0.10.2',
+        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.2',
     ],
     'build' => [
         'output_name' => 'webman-server',
@@ -184,7 +184,7 @@ return [
 ];
 ```
 
-The `--image` CLI option takes highest precedence; if omitted, `docker.image` from config is used, falling back to `tinywan/typephp-webman-builder:v0.10.1`.
+The `--image` CLI option takes highest precedence; if omitted, `docker.image` from config is used, falling back to `tinywan/typephp-webman-builder:v0.10.2`.
 
 ## 🎯 MVP Scope & Boundaries
 
@@ -199,10 +199,10 @@ Future roadmaps include Composer dependency audits, expanded Webman extension fi
 
 ## 🐳 Maintainers: Publishing Docker Builders
 
-Regular users do not need this section. Pushing a Git tag matching `vMAJOR.MINOR.PATCH` (e.g. `v0.10.1`) triggers GitHub Actions to build and push Linux amd64 images automatically:
+Regular users do not need this section. Pushing a Git tag matching `vMAJOR.MINOR.PATCH` (e.g. `v0.10.2`) triggers GitHub Actions to build and push Linux amd64 images automatically:
 
 ```text
-Git tag v0.10.1  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.1
+Git tag v0.10.2  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.2
 ```
 
 The repository requires `DOCKER_USERNAME` and `DOCKER_PASSWORD` (Docker Hub Access Token) secrets. Workflows only publish exact version tags and do not push `latest` or floating tags.

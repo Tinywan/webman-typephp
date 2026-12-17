@@ -48,6 +48,6 @@ it('ships the dynamic portable-dir launcher contract', function (): void {
     }
 
     expect($dockerfile)->toContain(
-        'tinywan/typephp-linux-x64:v0.10.1@sha256:893287824775bb377288e228f8d29094572554a521e44d9f3c440ded4fc88301',
+        'tinywan/typephp-builder:0.10.1-glibc@sha256:5cd3687a2ae68d4ac1194e23600ef6ff9d89efd777d321e601dcac162f180c5b',
     );
 });
