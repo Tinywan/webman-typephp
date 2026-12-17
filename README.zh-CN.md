@@ -56,7 +56,7 @@ php webman typephp:package --refresh-main
 php webman typephp:package --static
 ```
 
-默认 builder 为 `tinywan/typephp-webman-builder:v0.10.2`（动态便携包）；全静态模式使用 `tinywan/typephp-webman-builder-static:v0.10.2`。编译在 Docker 中完成，宿主机不需要 C++、Clang 或 TypePHP 编译器。
+默认 builder 为 `tinywan/typephp-webman-builder:v0.10.2`（动态便携包）；全静态模式使用 `tinywan/typephp-webman-builder-static:v0.10.2`。两个镜像均构建在通用底座 `tinywan/typephp-builder:0.10.1-glibc` 与 `tinywan/typephp-builder:0.10.1-alpine` 之上（在 `docker/Dockerfile` / `docker/Dockerfile.static` 中以 digest 固定），底座由 [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) 仓库发布。编译在 Docker 中完成，宿主机不需要 C++、Clang 或 TypePHP 编译器。
 
 ### 4. 启动产物
 
@@ -193,7 +193,7 @@ return [
 - 目标平台：`linux/amd64`。
 - 运行时：glibc 动态 portable-dir。
 - 交付方式：`webman-server.bin`、`start.sh`、`lib/` 与 Webman 运行资源组合分发。
-- 编译方式：固定版本 Docker builder，镜像版本与发布 tag 对齐。
+- 编译方式：按 digest 固定的 Docker builder，镜像版本与发布 tag 对齐；底座为 [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) 出品的 `tinywan/typephp-builder:0.10.1-glibc` / `-alpine`。
 
 当前不宣称单文件、完全静态链接或所有 Linux 发行版通用。目标服务器需要兼容的 x86_64/glibc 运行环境。
 
@@ -206,6 +206,18 @@ return [
 ```text
 Git tag v0.10.2  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.2
 ```
+
+插件镜像构建在 [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) 出品的通用底座之上，底座在 `docker/Dockerfile` 与 `docker/Dockerfile.static` 中按 digest 固定：
+
+```text
+tinywan/typephp-builder:0.10.1-glibc  (docker-typephp-builder 出品，digest 固定)
+        └─ FROM ─► tinywan/typephp-webman-builder:v0.10.2        (本仓库)
+
+tinywan/typephp-builder:0.10.1-alpine  (docker-typephp-builder 出品，digest 固定)
+        └─ FROM ─► tinywan/typephp-webman-builder-static:v0.10.2 (本仓库)
+```
+
+升级 TypePHP 编译器时，更新 Dockerfile 中的底座 digest 并发布新的插件 tag 即可。
 
 仓库需要配置 `DOCKER_USERNAME` 和 `DOCKER_PASSWORD`，其中密码必须是 Docker Hub Access Token。工作流只发布与 Git tag 完全一致的版本标签，不发布 `latest`、`alpine` 或其他浮动标签。
 
