@@ -56,7 +56,7 @@ php webman typephp:package --refresh-main
 php webman typephp:package --static
 ```
 
-默认 builder 为 `tinywan/typephp-webman-builder:v0.10.2`（动态便携包）；全静态模式使用 `tinywan/typephp-webman-builder-static:v0.10.2`。两个镜像均构建在通用底座 `tinywan/typephp-builder:0.10.1-glibc` 与 `tinywan/typephp-builder:0.10.1-alpine` 之上（在 `docker/Dockerfile` / `docker/Dockerfile.static` 中以 digest 固定），底座由 [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) 仓库发布。编译在 Docker 中完成，宿主机不需要 C++、Clang 或 TypePHP 编译器。
+默认 builder 为 `tinywan/typephp-webman-builder:v0.10.3`（动态便携包）；全静态模式使用 `tinywan/typephp-webman-builder-static:v0.10.3`。两个镜像均构建在通用底座 `tinywan/typephp-builder:0.10.1-glibc` 与 `tinywan/typephp-builder:0.10.1-alpine` 之上（在 `docker/Dockerfile` / `docker/Dockerfile.static` 中以 digest 固定），底座由 [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) 仓库发布。编译在 Docker 中完成，宿主机不需要 C++、Clang 或 TypePHP 编译器。
 
 ### 4. 启动产物
 
@@ -173,8 +173,8 @@ return [
     'enable' => true,
     'docker' => [
         'enabled' => true,
-        'image' => 'tinywan/typephp-webman-builder:v0.10.2',
-        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.2',
+        'image' => 'tinywan/typephp-webman-builder:v0.10.3',
+        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.3',
     ],
     'build' => [
         'output_name' => 'webman-server',
@@ -184,7 +184,7 @@ return [
 ];
 ```
 
-`--image` 的优先级最高；未指定时使用上述 `docker.image`，配置缺失时才回退至 `tinywan/typephp-webman-builder:v0.10.2`。
+`--image` 的优先级最高；未指定时使用上述 `docker.image`，配置缺失时才回退至 `tinywan/typephp-webman-builder:v0.10.3`。
 
 ## 🎯 可信 MVP 边界
 
@@ -201,20 +201,20 @@ return [
 
 ## 🐳 维护者：发布 Docker builder
 
-普通使用者无需执行本节。推送符合 `vMAJOR.MINOR.PATCH` 格式的 Git tag（例如 `v0.10.2`）后，GitHub Actions 会自动构建并推送同名的 Linux amd64 镜像：
+普通使用者无需执行本节。推送符合 `vMAJOR.MINOR.PATCH` 格式的 Git tag（例如 `v0.10.3`）后，GitHub Actions 会自动构建并推送同名的 Linux amd64 镜像：
 
 ```text
-Git tag v0.10.2  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.2
+Git tag v0.10.3  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.3
 ```
 
 插件镜像构建在 [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) 出品的通用底座之上，底座在 `docker/Dockerfile` 与 `docker/Dockerfile.static` 中按 digest 固定：
 
 ```text
 tinywan/typephp-builder:0.10.1-glibc  (docker-typephp-builder 出品，digest 固定)
-        └─ FROM ─► tinywan/typephp-webman-builder:v0.10.2        (本仓库)
+        └─ FROM ─► tinywan/typephp-webman-builder:v0.10.3        (本仓库)
 
 tinywan/typephp-builder:0.10.1-alpine  (docker-typephp-builder 出品，digest 固定)
-        └─ FROM ─► tinywan/typephp-webman-builder-static:v0.10.2 (本仓库)
+        └─ FROM ─► tinywan/typephp-webman-builder-static:v0.10.3 (本仓库)
 ```
 
 升级 TypePHP 编译器时，更新 Dockerfile 中的底座 digest 并发布新的插件 tag 即可。
