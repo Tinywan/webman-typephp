@@ -162,6 +162,25 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+ensure_timezone_data() {
+    [ -f /usr/share/zoneinfo/UTC ] && return 0
+    if [ -d "$SCRIPT_DIR/lib/zoneinfo" ] && [ "$(id -u 2>/dev/null || echo 1)" = "0" ]; then
+        if [ ! -e /usr/share/zoneinfo ]; then
+            ln -s "$SCRIPT_DIR/lib/zoneinfo" /usr/share/zoneinfo 2>/dev/null || true
+            echo "[TypePHP] Linked bundled timezone database to /usr/share/zoneinfo"
+        fi
+    fi
+    [ -f /usr/share/zoneinfo/UTC ] && return 0
+    echo "[ERROR] System timezone database not found (/usr/share/zoneinfo)." >&2
+    echo "        Install tzdata (e.g. 'apk add tzdata' / 'apt-get install tzdata')" >&2
+    echo "        or run as root so the bundled lib/zoneinfo is linked automatically." >&2
+    return 1
+}
+
+# 所有命令都会加载业务 config（status/stop 亦不例外），缺少时区数据时
+# 全部以 exit 255 静默崩溃，因此无条件预检并给出明确修复指引。
+ensure_timezone_data || exit 1
+
 if [ ! -f "$SCRIPT_DIR/webman-server" ]; then
     echo "[ERROR] webman-server executable not found in $SCRIPT_DIR!"
     exit 1
@@ -294,6 +313,25 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR"
 
+ensure_timezone_data() {
+    [ -f /usr/share/zoneinfo/UTC ] && return 0
+    if [ -d "$SCRIPT_DIR/lib/zoneinfo" ] && [ "$(id -u 2>/dev/null || echo 1)" = "0" ]; then
+        if [ ! -e /usr/share/zoneinfo ]; then
+            ln -s "$SCRIPT_DIR/lib/zoneinfo" /usr/share/zoneinfo 2>/dev/null || true
+            echo "[TypePHP] Linked bundled timezone database to /usr/share/zoneinfo"
+        fi
+    fi
+    [ -f /usr/share/zoneinfo/UTC ] && return 0
+    echo "[ERROR] System timezone database not found (/usr/share/zoneinfo)." >&2
+    echo "        Install tzdata (e.g. 'apt-get install tzdata' / 'apk add tzdata')" >&2
+    echo "        or run as root so the bundled lib/zoneinfo is linked automatically." >&2
+    return 1
+}
+
+# 所有命令都会加载业务 config（status/stop 亦不例外），缺少时区数据时
+# 全部以 exit 255 静默崩溃，因此无条件预检并给出明确修复指引。
+ensure_timezone_data || exit 1
+
 export PHPRC="$SCRIPT_DIR"
 export PHP_INI_SCAN_DIR=""
 export LD_LIBRARY_PATH="$SCRIPT_DIR:$SCRIPT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -321,7 +359,22 @@ exec "$SCRIPT_DIR/webman-server" "$@"
 SCRIPT
 fi
 
-# 6. 复制运行时业务资源并确保 runtime 目录
+# 6. 打包系统时区数据库：AOT 编译版 PHP 不内嵌 tzdb，完全依赖系统
+# /usr/share/zoneinfo，目标系统未安装 tzdata 时启动即崩溃（exit 255）。
+# 随包发布后由 start.sh / webman-server 在启动时自动链接（root）或提示安装。
+if [[ -d /usr/share/zoneinfo ]]; then
+    mkdir -p "$stage_dir/lib/zoneinfo"
+    # -L 解引用别名符号链接（如 UTC -> Etc/UTC），避免产物在非 Linux
+    # 文件系统（Windows 挂载、zip 传输）上丢失时区条目；posix/ 与 right/
+    # 为重复/闰秒变体子树，PHP date.timezone 配置不会引用，排除以控制体积。
+    cp -aL /usr/share/zoneinfo/. "$stage_dir/lib/zoneinfo/"
+    rm -rf "$stage_dir/lib/zoneinfo/posix" "$stage_dir/lib/zoneinfo/right"
+    echo '[INFO] Bundled system timezone database to dist/lib/zoneinfo'
+else
+    echo '[WARN] /usr/share/zoneinfo missing in builder image; dist ships without bundled tzdata.' >&2
+fi
+
+# 7. 复制运行时业务资源并确保 runtime 目录
 for resource in config public; do
     [[ -d "$resource" ]] && cp -a "$resource" "$stage_dir/"
 done

@@ -56,7 +56,7 @@ php webman typephp:package --refresh-main
 php webman typephp:package --static
 ```
 
-默认 builder 为 `tinywan/typephp-webman-builder:v0.10.3`（动态便携包）；全静态模式使用 `tinywan/typephp-webman-builder-static:v0.10.3`。两个镜像均构建在通用底座 `tinywan/typephp-builder:0.10.1-glibc` 与 `tinywan/typephp-builder:0.10.1-alpine` 之上（在 `docker/Dockerfile` / `docker/Dockerfile.static` 中以 digest 固定），底座由 [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) 仓库发布。编译在 Docker 中完成，宿主机不需要 C++、Clang 或 TypePHP 编译器。
+默认 builder 为 `tinywan/typephp-webman-builder:v0.10.4`（动态便携包）；全静态模式使用 `tinywan/typephp-webman-builder-static:v0.10.4`。两个镜像均构建在通用底座 `tinywan/typephp-builder:0.10.1-glibc` 与 `tinywan/typephp-builder:0.10.1-alpine` 之上（在 `docker/Dockerfile` / `docker/Dockerfile.static` 中以 digest 固定），底座由 [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) 仓库发布。编译在 Docker 中完成，宿主机不需要 C++、Clang 或 TypePHP 编译器。
 
 ### 4. 启动产物
 
@@ -67,7 +67,7 @@ cd dist
 ./start.sh start
 ```
 
-`start.sh` 会自动指定 `PHPRC` 加载随包的 `php.ini`，并将随包发布的 `lib/` 加入动态库搜索路径。也支持 Webman 常用命令：
+`start.sh` 会自动指定 `PHPRC` 加载随包的 `php.ini`，并将随包发布的 `lib/` 加入动态库搜索路径。AOT 编译版 PHP 不内嵌时区数据库、完全依赖系统 `/usr/share/zoneinfo`：目标系统缺少 `tzdata` 时，`start.sh` 会在 root 下自动链接随包的 `lib/zoneinfo`，非 root 则以明确提示中止（而不是静默崩溃）。也支持 Webman 常用命令：
 
 ```bash
 ./start.sh start -d
@@ -99,11 +99,13 @@ dist/
 ├── app/
 │   ├── view/               # 视图模板文件（若存在）
 │   └── functions.php       # 用户自定义全局函数（若存在）
+├── lib/
+│   └── zoneinfo/           # 随包发布的系统时区数据库（数据文件，目标缺 tzdata 时启动自动链接）
 └── runtime/                # 运行时缓存与日志目录 (logs, views)
 ```
 
 #### 核心优势
-* **零外部依赖**：单文件全静态内嵌，无需 `libphp.so`、`ext/*.so`、`lib/` 动态库目录或外部 `php.ini`。
+* **零外部依赖**：单文件全静态内嵌，无需 `libphp.so`、`ext/*.so` 或外部 `php.ini`。唯一的数据依赖是系统时区数据库：目标系统缺少 `tzdata` 时，`start.sh` 会自动链接随包的 `lib/zoneinfo`（root），或以明确提示引导安装。
 * **跨发行版通用**：兼容任意 Linux x86_64 环境（Alpine, Ubuntu, Debian, CentOS, BusyBox 等）。
 * **开箱即用**：直接运行可执行文件即可启动，免去环境搭建与运维依赖。
 
@@ -136,6 +138,7 @@ dist/
 ├── php.ini                 # 自包含纯净 PHP 运行时配置
 ├── ext/                    # 随包分发的 PHP 核心与网络扩展模块 (.so)
 ├── lib/                    # 随包发布的底层系统与扩展动态依赖库 (通过 ldd 完整收集)
+│   └── zoneinfo/           # 随包发布的系统时区数据库（目标缺 tzdata 时启动自动链接）
 ├── build-manifest.json     # 输入、镜像与时间等构建元数据
 ├── config/                 # 业务运行时配置
 ├── public/                 # 静态 Web 资源
@@ -173,8 +176,8 @@ return [
     'enable' => true,
     'docker' => [
         'enabled' => true,
-        'image' => 'tinywan/typephp-webman-builder:v0.10.3',
-        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.3',
+        'image' => 'tinywan/typephp-webman-builder:v0.10.4',
+        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.4',
     ],
     'build' => [
         'output_name' => 'webman-server',
@@ -184,7 +187,7 @@ return [
 ];
 ```
 
-`--image` 的优先级最高；未指定时使用上述 `docker.image`，配置缺失时才回退至 `tinywan/typephp-webman-builder:v0.10.3`。
+`--image` 的优先级最高；未指定时使用上述 `docker.image`，配置缺失时才回退至 `tinywan/typephp-webman-builder:v0.10.4`。
 
 ## 🎯 可信 MVP 边界
 
@@ -201,20 +204,20 @@ return [
 
 ## 🐳 维护者：发布 Docker builder
 
-普通使用者无需执行本节。推送符合 `vMAJOR.MINOR.PATCH` 格式的 Git tag（例如 `v0.10.3`）后，GitHub Actions 会自动构建并推送同名的 Linux amd64 镜像：
+普通使用者无需执行本节。推送符合 `vMAJOR.MINOR.PATCH` 格式的 Git tag（例如 `v0.10.4`）后，GitHub Actions 会自动构建并推送同名的 Linux amd64 镜像：
 
 ```text
-Git tag v0.10.3  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.3
+Git tag v0.10.4  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.4
 ```
 
 插件镜像构建在 [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) 出品的通用底座之上，底座在 `docker/Dockerfile` 与 `docker/Dockerfile.static` 中按 digest 固定：
 
 ```text
 tinywan/typephp-builder:0.10.1-glibc  (docker-typephp-builder 出品，digest 固定)
-        └─ FROM ─► tinywan/typephp-webman-builder:v0.10.3        (本仓库)
+        └─ FROM ─► tinywan/typephp-webman-builder:v0.10.4        (本仓库)
 
 tinywan/typephp-builder:0.10.1-alpine  (docker-typephp-builder 出品，digest 固定)
-        └─ FROM ─► tinywan/typephp-webman-builder-static:v0.10.3 (本仓库)
+        └─ FROM ─► tinywan/typephp-webman-builder-static:v0.10.4 (本仓库)
 ```
 
 升级 TypePHP 编译器时，更新 Dockerfile 中的底座 digest 并发布新的插件 tag 即可。

@@ -56,7 +56,7 @@ php webman typephp:package --refresh-main
 php webman typephp:package --static
 ```
 
-The default builder image is `tinywan/typephp-webman-builder:v0.10.3` (portable dynamic directory); static mode uses `tinywan/typephp-webman-builder-static:v0.10.3`. Both are layered on the digest-pinned general-purpose base images `tinywan/typephp-builder:0.10.1-glibc` and `tinywan/typephp-builder:0.10.1-alpine`, published by the [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) repository. Compilation runs entirely within Docker containers.
+The default builder image is `tinywan/typephp-webman-builder:v0.10.4` (portable dynamic directory); static mode uses `tinywan/typephp-webman-builder-static:v0.10.4`. Both are layered on the digest-pinned general-purpose base images `tinywan/typephp-builder:0.10.1-glibc` and `tinywan/typephp-builder:0.10.1-alpine`, published by the [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) repository. Compilation runs entirely within Docker containers.
 
 ### 4. Run Artifacts
 
@@ -67,7 +67,7 @@ cd dist
 ./start.sh start
 ```
 
-`start.sh` automatically configures `PHPRC` to load bundled `php.ini` and sets dynamic library search paths to the packaged `lib/`. Standard Workerman management commands are fully supported:
+`start.sh` automatically configures `PHPRC` to load bundled `php.ini` and sets dynamic library search paths to the packaged `lib/`. The AOT-compiled PHP embeds no timezone database and relies on the system `/usr/share/zoneinfo`: on targets without `tzdata`, `start.sh` links the bundled `lib/zoneinfo` automatically when running as root, otherwise it aborts with a clear installation hint instead of a cryptic crash. Standard Workerman management commands are fully supported:
 
 ```bash
 ./start.sh start -d
@@ -99,11 +99,13 @@ dist/
 ├── app/
 │   ├── view/               # View templates (if present)
 │   └── functions.php       # Custom global functions (if present)
+├── lib/
+│   └── zoneinfo/           # Bundled system timezone database (data files, auto-linked on targets without tzdata)
 └── runtime/                # Runtime cache and log directory (logs, views)
 ```
 
 #### Key Highlights
-* **Zero External Dependencies**: Fully self-contained single binary; no `libphp.so`, `ext/*.so`, `lib/` directory, or external `php.ini` needed.
+* **Zero External Dependencies**: Fully self-contained single binary; no `libphp.so`, `ext/*.so`, or external `php.ini` needed. The only runtime data requirement is the system timezone database: on targets without `tzdata`, `start.sh` links the bundled `lib/zoneinfo` automatically (as root) or prints a clear installation hint.
 * **Universal Distro Compatibility**: Compatible with any Linux x86_64 environment (Alpine, Ubuntu, Debian, CentOS, BusyBox, etc.).
 * **Ready Out of the Box**: Run the executable directly without system dependency installations.
 
@@ -136,6 +138,7 @@ dist/
 ├── php.ini                 # Isolated clean PHP runtime configuration
 ├── ext/                    # Bundled PHP core & network extensions (.so)
 ├── lib/                    # Underlying system & extension dynamic libraries (collected via ldd)
+│   └── zoneinfo/           # Bundled system timezone database (auto-linked on targets without tzdata)
 ├── build-manifest.json     # Build metadata
 ├── config/                 # Application runtime configuration
 ├── public/                 # Static web assets
@@ -173,8 +176,8 @@ return [
     'enable' => true,
     'docker' => [
         'enabled' => true,
-        'image' => 'tinywan/typephp-webman-builder:v0.10.3',
-        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.3',
+        'image' => 'tinywan/typephp-webman-builder:v0.10.4',
+        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.4',
     ],
     'build' => [
         'output_name' => 'webman-server',
@@ -184,7 +187,7 @@ return [
 ];
 ```
 
-The `--image` CLI option takes highest precedence; if omitted, `docker.image` from config is used, falling back to `tinywan/typephp-webman-builder:v0.10.3`.
+The `--image` CLI option takes highest precedence; if omitted, `docker.image` from config is used, falling back to `tinywan/typephp-webman-builder:v0.10.4`.
 
 ## 🎯 MVP Scope & Boundaries
 
@@ -199,20 +202,20 @@ Future roadmaps include Composer dependency audits, expanded Webman extension fi
 
 ## 🐳 Maintainers: Publishing Docker Builders
 
-Regular users do not need this section. Pushing a Git tag matching `vMAJOR.MINOR.PATCH` (e.g. `v0.10.3`) triggers GitHub Actions to build and push Linux amd64 images automatically:
+Regular users do not need this section. Pushing a Git tag matching `vMAJOR.MINOR.PATCH` (e.g. `v0.10.4`) triggers GitHub Actions to build and push Linux amd64 images automatically:
 
 ```text
-Git tag v0.10.3  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.3
+Git tag v0.10.4  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.4
 ```
 
 The plugin images are built on top of the general-purpose base images from [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder), pinned by digest in `docker/Dockerfile` and `docker/Dockerfile.static`:
 
 ```text
 tinywan/typephp-builder:0.10.1-glibc  (docker-typephp-builder, digest-pinned)
-        └─ FROM ─► tinywan/typephp-webman-builder:v0.10.3        (this repo)
+        └─ FROM ─► tinywan/typephp-webman-builder:v0.10.4        (this repo)
 
 tinywan/typephp-builder:0.10.1-alpine  (docker-typephp-builder, digest-pinned)
-        └─ FROM ─► tinywan/typephp-webman-builder-static:v0.10.3 (this repo)
+        └─ FROM ─► tinywan/typephp-webman-builder-static:v0.10.4 (this repo)
 ```
 
 To upgrade the TypePHP compiler, bump the base image digest in the Dockerfiles and release a new plugin tag.
