@@ -1,4 +1,4 @@
-FROM tinywan/typephp-builder:0.10.1-glibc@sha256:5cd3687a2ae68d4ac1194e23600ef6ff9d89efd777d321e601dcac162f180c5b
+FROM tinywan/typephp-builder:0.10.2-glibc@sha256:c1754152b83f317b1b91935b9f415051e16e94ab5c9cd889bcdd3e612da52a9e
 
 LABEL org.opencontainers.image.title="TypePHP Webman Builder"
 LABEL org.opencontainers.image.description="Linux x86_64 glibc portable-dir builder"

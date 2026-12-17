@@ -56,7 +56,7 @@ php webman typephp:package --refresh-main
 php webman typephp:package --static
 ```
 
-The default builder image is `tinywan/typephp-webman-builder:v0.10.4` (portable dynamic directory); static mode uses `tinywan/typephp-webman-builder-static:v0.10.4`. Both are layered on the digest-pinned general-purpose base images `tinywan/typephp-builder:0.10.1-glibc` and `tinywan/typephp-builder:0.10.1-alpine`, published by the [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) repository. Compilation runs entirely within Docker containers.
+The default builder image is `tinywan/typephp-webman-builder:v0.10.5` (portable dynamic directory); static mode uses `tinywan/typephp-webman-builder-static:v0.10.5`. Both are layered on the digest-pinned general-purpose base images `tinywan/typephp-builder:0.10.2-glibc` and `tinywan/typephp-builder:0.10.2-alpine`, published by the [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder) repository. Compilation runs entirely within Docker containers.
 
 ### 4. Run Artifacts
 
@@ -176,8 +176,8 @@ return [
     'enable' => true,
     'docker' => [
         'enabled' => true,
-        'image' => 'tinywan/typephp-webman-builder:v0.10.4',
-        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.4',
+        'image' => 'tinywan/typephp-webman-builder:v0.10.5',
+        'static_image' => 'tinywan/typephp-webman-builder-static:v0.10.5',
     ],
     'build' => [
         'output_name' => 'webman-server',
@@ -187,7 +187,7 @@ return [
 ];
 ```
 
-The `--image` CLI option takes highest precedence; if omitted, `docker.image` from config is used, falling back to `tinywan/typephp-webman-builder:v0.10.4`.
+The `--image` CLI option takes highest precedence; if omitted, `docker.image` from config is used, falling back to `tinywan/typephp-webman-builder:v0.10.5`.
 
 ## 🎯 MVP Scope & Boundaries
 
@@ -196,26 +196,26 @@ The current phase supports the verified combinations:
 - Target platform: `linux/amd64`.
 - Runtime: glibc dynamic portable-dir and musl fully-static single binary.
 - Delivery: Standalone binary or `webman-server.bin` + `start.sh` + `lib/` + Webman runtime resources.
-- Build mechanism: Digest-pinned Docker builder images aligned with repository release tags, layered on `tinywan/typephp-builder:0.10.1-glibc` / `-alpine` base images from [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder).
+- Build mechanism: Digest-pinned Docker builder images aligned with repository release tags, layered on `tinywan/typephp-builder:0.10.2-glibc` / `-alpine` base images from [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder).
 
 Future roadmaps include Composer dependency audits, expanded Webman extension fixtures, ARM64 builds/tests, and incremental caching.
 
 ## 🐳 Maintainers: Publishing Docker Builders
 
-Regular users do not need this section. Pushing a Git tag matching `vMAJOR.MINOR.PATCH` (e.g. `v0.10.4`) triggers GitHub Actions to build and push Linux amd64 images automatically:
+Regular users do not need this section. Pushing a Git tag matching `vMAJOR.MINOR.PATCH` (e.g. `v0.10.5`) triggers GitHub Actions to build and push Linux amd64 images automatically:
 
 ```text
-Git tag v0.10.4  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.4
+Git tag v0.10.5  →  GitHub Actions  →  tinywan/typephp-webman-builder:v0.10.5
 ```
 
 The plugin images are built on top of the general-purpose base images from [docker-typephp-builder](https://github.com/Tinywan/docker-typephp-builder), pinned by digest in `docker/Dockerfile` and `docker/Dockerfile.static`:
 
 ```text
-tinywan/typephp-builder:0.10.1-glibc  (docker-typephp-builder, digest-pinned)
-        └─ FROM ─► tinywan/typephp-webman-builder:v0.10.4        (this repo)
+tinywan/typephp-builder:0.10.2-glibc  (docker-typephp-builder, digest-pinned)
+        └─ FROM ─► tinywan/typephp-webman-builder:v0.10.5        (this repo)
 
-tinywan/typephp-builder:0.10.1-alpine  (docker-typephp-builder, digest-pinned)
-        └─ FROM ─► tinywan/typephp-webman-builder-static:v0.10.4 (this repo)
+tinywan/typephp-builder:0.10.2-alpine  (docker-typephp-builder, digest-pinned)
+        └─ FROM ─► tinywan/typephp-webman-builder-static:v0.10.5 (this repo)
 ```
 
 To upgrade the TypePHP compiler, bump the base image digest in the Dockerfiles and release a new plugin tag.

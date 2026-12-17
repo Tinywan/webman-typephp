@@ -1,4 +1,4 @@
-FROM tinywan/typephp-builder:0.10.1-alpine@sha256:6bb52e2425cbfce3a032accc3f9c2d059e534a0637275a5a09bfe9ef1a04c394
+FROM tinywan/typephp-builder:0.10.2-alpine@sha256:51a53907879e22d13f3419f3e88d892fa4e6266743b6e86a5616e6e4911fc498
 
 LABEL org.opencontainers.image.title="TypePHP Webman Static Builder"
 LABEL org.opencontainers.image.description="Linux x86_64 Alpine musl full-static single binary builder"
