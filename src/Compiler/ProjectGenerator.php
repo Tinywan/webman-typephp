@@ -852,6 +852,7 @@ class ProjectGenerator
      *
      * - `if (!defined('BASE_PATH')) {...}`：整块丢弃（main.php 入口会在运行时最先定义 BASE_PATH）
      * - `if (!function_exists('fn')) {...}`：解包为顶层 function 声明（含命名空间限定的函数名）
+     * - `if (is_phar()) {...}`：整块丢弃（AOT 产物没有 phar 运行时，与运行期 false 分支一致）
      * - 其余顶层语句：原样保留；出现未知的顶层 if 时直接抛错，避免把问题推迟到编译期
      */
     protected function flattenGuardedSource(string $content): string
@@ -883,6 +884,10 @@ class ProjectGenerator
                     // BASE_PATH 由 main.php 在运行时定义，守卫连同前置注释一起丢弃
                 } elseif (preg_match("/^!\s*function_exists\s*\(\s*['\"][^'\"]+['\"]\s*\)$/", $condition) === 1) {
                     $output .= $trivia . $statement['body'];
+                } elseif (preg_match('/^is_phar\s*\(\s*\)$/', $condition) === 1) {
+                    // webman-framework 2.2.4+ 在文件末尾注册 phar 流；AOT 产物
+                    // 没有 phar 运行时，is_phar() 恒为 false，块内又是副作用语句
+                    // 而非声明，整块丢弃与运行期行为一致
                 } else {
                     throw new \RuntimeException(sprintf(
                         'Unsupported top-level guard in a guarded source file (line %d): `%s`. The TypePHP AOT compiler only accepts function declarations.',

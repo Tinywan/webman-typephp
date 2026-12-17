@@ -273,6 +273,42 @@ it('keeps legacy flat webman helpers unchanged', function (): void {
     }
 });
 
+it('drops is_phar stream registration blocks from guarded helpers', function (): void {
+    $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typephp-test-' . bin2hex(random_bytes(4));
+    mkdir($directory, 0777, true);
+    createWebmanHelpersFixture($directory, <<<'PHP'
+        <?php
+
+        if (!function_exists('base_path')) {
+            /**
+             * Base path
+             */
+            function base_path($path = ''): string
+            {
+                return path_combine(BASE_PATH, $path);
+            }
+        }
+
+        if (is_phar()) {
+            PharStream::register();
+        }
+        PHP);
+
+    try {
+        $generator = new ProjectGenerator($directory);
+        $helpersFile = $generator->generateHelpers();
+
+        $flattened = (string) file_get_contents((string) $helpersFile);
+        expect($flattened)->toContain('function base_path($path = \'\'): string');
+        expect(str_contains($flattened, 'PharStream'))
+            ->toBeFalse()
+            ->and(str_contains($flattened, 'is_phar()'))
+            ->toBeFalse();
+    } finally {
+        removeTypephpTestDirectory($directory);
+    }
+});
+
 it('rejects helpers containing unknown top-level guards', function (): void {
     $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typephp-test-' . bin2hex(random_bytes(4));
     mkdir($directory, 0777, true);
